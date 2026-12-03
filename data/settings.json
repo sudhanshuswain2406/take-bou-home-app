@@ -1,10 +1,10 @@
 [
   {
-    "minDays": 1,
-    "maxDays": 0,
-    "lead": 0,
+    "minDays": 2,
+    "maxDays": 7,
+    "lead": 1,
     "win": 30,
-    "per": 0,
+    "per": 2,
     "cut": 0,
     "open": true,
     "msg": "",
