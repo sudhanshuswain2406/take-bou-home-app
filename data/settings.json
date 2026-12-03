@@ -1,13 +1,13 @@
 [
   {
-    "id": "booking",
     "minDays": 1,
     "maxDays": 0,
     "lead": 0,
-    "win": 0,
+    "win": 30,
     "per": 0,
     "cut": 0,
     "open": true,
-    "msg": ""
+    "msg": "",
+    "id": "booking"
   }
 ]
