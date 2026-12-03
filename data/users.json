@@ -11,5 +11,44 @@
     "location": "all",
     "enabled": true,
     "created": 0
+  },
+  {
+    "name": "Rituparnna",
+    "nick": "Mohanty",
+    "email": "rituparnnamohanty06@gmail.com",
+    "phone": "+91 98538 25922",
+    "salt": "2acedb093c5ec02d14605864aef68500",
+    "pinHash": "5499b4426c8a2c697c284050bd7f7bc7b476797f9079300c8265fe547ad24ba8",
+    "isAdmin": false,
+    "location": "Mohantypada",
+    "enabled": true,
+    "created": 1796270233901,
+    "id": "rituparnnamohanty"
+  },
+  {
+    "name": "Swapnil",
+    "nick": "Mohanty",
+    "email": "swapnilmohanty@gmail.com",
+    "phone": "+91 99372 84060",
+    "salt": "43c5c0c1e5d095c7584d25080022df3b",
+    "pinHash": "431abd20abea4b848a34ceec8f2267dc8ffa8d39c412dd491dbba689427f0e7c",
+    "isAdmin": false,
+    "location": "Mohantypada",
+    "enabled": true,
+    "created": 1796270282618,
+    "id": "swapnilmohanty"
+  },
+  {
+    "name": "Kranti Mohanty",
+    "nick": "Kranti",
+    "email": "kranti.guddu@gmail.com",
+    "phone": "+919853830103",
+    "salt": "a53c53cd30dbf3f6c4eee00a664e0bdf",
+    "pinHash": "a5ff3bac28be92374a588755a844483ddcd94718131156cecea70ab175895dfb",
+    "isAdmin": true,
+    "location": "all",
+    "enabled": true,
+    "created": 1796271448554,
+    "id": "kranti"
   }
 ]
