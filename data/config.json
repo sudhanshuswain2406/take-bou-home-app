@@ -1,0 +1,55 @@
+{
+  "appName": "TakeBouHome",
+  "locations": [
+    "Mohantypada",
+    "Jajpur Road",
+    "Rambag",
+    "Dolamundai",
+    "Mangalpur"
+  ],
+  "contacts": {
+    "chatWhatsApp": "918280077646",
+    "supportWhatsApp": "919853830103",
+    "supportMessage": "Hi, I need support with TakeBouHome"
+  },
+  "taglines": [
+    "Bou is coming… with her aura ✨",
+    "Aura loaded. Suitcases packed. Bou is on her way! 🧳",
+    "Hide the snacks, Bou is coming! 🍪",
+    "Warning: unlimited advice and hugs incoming 🤗",
+    "Bou is arriving with 3 suitcases and zero chill 😎",
+    "Please keep the chai ready ☕",
+    "Bou has entered the chat… with aura 💫",
+    "Free advice, free hugs, one very big suitcase 🧳",
+    "Clean the guest room, Bou is inspecting 🧹",
+    "Bou is coming. Hide the TV remote 📺",
+    "Packing list: 2 sarees, 1 aura, 14 snacks 🥨",
+    "Bou’s aura reaches before Bou does ✨",
+    "Bou is on the way… stopping only for selfies 🤳",
+    "Hold your calm, Bou has landed 🛬",
+    "Bou says: “Did you eat? Eat first.” 🍛",
+    "Bou is coming with her aura and her own pillow 🛏️",
+    "Make space in the fridge, Bou is bringing pickles 🥒",
+    "Nobody is ready for Bou’s aura 🔥",
+    "Bou’s ETA: soon, with hugs 🤗",
+    "Bou is coming to inspect your kitchen 👩‍🍳",
+    "Bou approved this trip. Your fridge didn’t 😅",
+    "Aura on. Sunglasses on. Bou is on! 😎",
+    "Bou is coming. Pretend you cook every day 🍳",
+    "One suitcase for clothes, three for gifts 🎁",
+    "Bou’s plan: eat, chat, repeat 🍽️",
+    "Roll out the red carpet, Bou is here 🌟",
+    "Keep your secrets safe, Bou notices everything 👀",
+    "Bou: “Just 2 days.” Also Bou: two weeks 🧳"
+  ],
+  "celebrations": [
+    "Yay, {n}! Bou is packing her suitcases and her aura 🧳✨",
+    "Locked in! Hide the snacks, Bou is coming 🍛",
+    "{n}, your home just got a VIP booking 👑",
+    "Booked! Bou is already arguing with her suitcase zip 😅",
+    "Done, {n}! Please start cleaning the guest room 🧹",
+    "Bou says thank you! Keep the chai ready ☕",
+    "{n}, Bou is on her way. Brace for hugs and free advice 🤗",
+    "Reservation confirmed! Bou’s aura has been shipped ahead 📦✨"
+  ]
+}

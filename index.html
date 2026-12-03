@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TakeBouHome</title>
+<link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="splash" id="splash" aria-hidden="true">
+<div class="stitle"><div class="big">TakeBouHome 🏡</div><div class="tag">Bou is coming… with her aura ✨</div></div>
+<svg class="scene" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient>
+<linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--g1)"/><stop offset="1" style="stop-color:var(--g2)"/></linearGradient>
+<linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--a1)"/><stop offset="1" style="stop-color:var(--a2)"/></linearGradient>
+</defs>
+<rect x="0" y="0" width="100" height="26.0" fill="url(#sky)"/>
+<rect x="0" y="26.0" width="100" height="74.0" fill="url(#grass)"/>
+<polygon points="8.20,26.0 9.80,26.0 87.90,100 27.90,100" fill="url(#road)"/>
+<polyline points="8.20,26.0 27.90,100" fill="none" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke"/>
+<polyline points="9.80,26.0 87.90,100" fill="none" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke"/>
+<polygon points="8.95,26.11 9.19,26.11 9.94,27.20 9.65,27.20" fill="#fff"/>
+<polygon points="11.07,29.43 11.47,29.43 13.32,32.15 12.80,32.15" fill="#fff"/>
+<polygon points="15.22,35.95 15.92,35.95 18.64,39.92 17.76,39.92" fill="#fff"/>
+<polygon points="21.03,45.04 22.14,45.04 25.61,50.12 24.26,50.12" fill="#fff"/>
+<polygon points="28.29,56.43 29.92,56.43 34.09,62.51 32.17,62.51" fill="#fff"/>
+<polygon points="36.89,69.92 39.15,69.92 43.96,76.95 41.38,76.95" fill="#fff"/>
+<polygon points="46.76,85.38 49.72,85.38 55.14,93.30 51.81,93.30" fill="#fff"/>
+</svg>
+<div class="sun"></div>
+<div class="cloud" style="--t:9%;animation-duration:26s"></div>
+<div class="cloud" style="--t:20%;animation-duration:34s;animation-delay:-12s"></div>
+<div class="tree" style="left:70%;top:19%;--s:.55"></div><div class="tree" style="left:82%;top:24%;--s:.8"></div>
+<div class="tree" style="left:90%;top:35%;--s:1.1"></div><div class="tree" style="left:92%;top:55%;--s:1.5"></div>
+<div class="tree" style="left:2%;top:42%;--s:1.2"></div><div class="tree" style="left:1%;top:63%;--s:1.6"></div>
+<div class="rider"><div class="bob"><img id="rimg" alt=""></div></div>
+<button class="proceed" id="proceed" type="button">Tap to proceed ➜</button>
+</div>
+<main>
+<div id="vlogin" hidden>
+<div class="bouwrap"><img id="lbou" alt="Bou"><div class="sign"><div class="sbig">Who are you?</div><div class="ssm">I want to take you home 🏡</div></div></div>
+<div class="card">
+<label for="lid">Email, user ID or phone</label>
+<input id="lid" autocomplete="username" autocapitalize="none" spellcheck="false">
+<label for="lpin">PIN</label>
+<input id="lpin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
+<button class="primary" id="lgo" type="button">Take me home</button>
+<a class="flink" id="forgot" href="#" target="_blank" rel="noopener noreferrer">Forgot PIN? Ask support</a>
+<div class="msg" id="lmsg"></div>
+
+</div>
+</div>
+<div id="vbook" hidden>
+<div class="bar"><span id="who"></span><span class="r"><button class="link" id="chpin" type="button">Change PIN</button><button class="link" id="tab-admin" type="button" hidden>Admin</button><button class="link" id="out" type="button">Sign out</button></span></div>
+<div class="hero">
+<img class="bou" alt="" hidden src="assets/images/bou-login.webp"><img class="bou" alt="Bou on her scooty" src="assets/images/bou-scooty.webp">
+<div><h1>TakeBouHome 🏡</h1><div class="ud" id="ud"></div></div>
+</div>
+<div class="card" id="pinCard" hidden>
+<h2>Change PIN</h2>
+<label for="pOld">Current PIN</label><input id="pOld" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
+<label for="pNew">New PIN (4–6 digits)</label><input id="pNew" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password">
+<label for="pNew2">Confirm new PIN</label><input id="pNew2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password">
+<button class="primary" id="pSave" type="button">Save new PIN</button>
+<div class="msg" id="pMsg"></div>
+</div>
+<p class="sub">Pick the dates you’d like me to stay with you. Once blocked, they’re reserved.</p>
+<div class="card" id="formCard">
+<div class="note" id="bnote" style="color:var(--accent)" hidden></div><p class="sub" id="rules" style="font-size:.85rem;margin:0 0 8px" hidden></p>
+<label for="bloc" id="blabel" hidden>Location</label><select id="bloc" hidden></select>
+<label>Choose start and end dates</label>
+<div class="cal" id="cal"></div>
+<p class="picked" id="picked"></p>
+<div class="dayinfo" id="dayinfo" hidden></div>
+<label for="remark">Remark</label>
+<textarea id="remark" rows="3" placeholder="Anything I should know?"></textarea>
+<button class="primary" id="save" type="button" disabled>Block these dates</button>
+<div class="msg" id="bmsg"></div>
+</div>
+<h2>Blocked dates</h2>
+<div id="blist"></div>
+</div>
+<div id="vadmin" hidden>
+<div class="bar"><button class="link" id="aback" type="button">← Back</button><span>Admin console</span></div>
+<div id="app">
+  <div class="tabs"><button type="button" id="tab-users" class="on">Users</button><button type="button" id="tab-res">Reservations</button><button type="button" id="tab-set">Settings</button><button type="button" id="tab-data">Data</button></div>
+  <div id="note" class="note" hidden></div>
+  <div id="v-users">
+  <div class="card">
+    <h2>Add user</h2>
+    <div class="row"><div><label for="fname">Full name</label><input id="fname" autocomplete="off"></div><div><label for="nick">Nick name</label><input id="nick" autocomplete="off"></div></div>
+    <label for="uid">User ID (3–20 letters, numbers or _)</label>
+    <input id="uid" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <div class="row">
+      <div><label for="email">Email</label><input id="email" type="email" autocomplete="off"></div>
+      <div><label for="phone">Phone</label><input id="phone" type="tel" placeholder="+91 98765 43210" autocomplete="off"></div>
+    </div>
+    <div class="pinrow">
+      <div><label for="pin">PIN (4–6 digits)</label><input id="pin" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+      <button type="button" class="small" id="gen">Generate</button>
+    </div>
+    <label for="loc">Location</label>
+    <select id="loc"><option value="">Select location…</option><option value="all" hidden>All locations</option></select>
+    <label class="chk" for="isadmin"><input type="checkbox" id="isadmin"> Make this user an admin</label>
+    <button class="primary" id="add" type="button">Create user</button>
+    <div class="msg" id="msg"></div>
+  </div>
+  <h2>Users <span id="count" class="empty"></span></h2>
+  <input id="find" placeholder="Search by ID, email, phone or location" style="margin-bottom:12px">
+  <div id="list"><p class="empty">Loading…</p></div>
+</div>
+<div id="v-res" hidden>
+<h2>Reservations <span id="rcount" class="empty"></span></h2>
+<div class="card">
+  <h2>Block dates</h2>
+  <p class="sub" style="margin-bottom:0">Blocked dates can’t be reserved by anyone.</p>
+  <div class="row"><div><label for="xs">Start date</label><input type="date" id="xs"></div><div><label for="xe">End date</label><input type="date" id="xe"></div></div>
+  <label for="xr">Reason (shown to users)</label><input id="xr" autocomplete="off">
+  <button class="primary" id="xadd" type="button">Block these dates</button>
+  <div class="msg" id="xmsg"></div>
+  <div id="xlist" style="margin-top:12px"></div>
+</div>
+<div class="card">
+  <h2>Filter reservations</h2>
+  <div class="row"><div><label for="fu">User</label><select id="fu"></select></div><div><label for="fl">Place</label><select id="fl"></select></div></div>
+  <div class="row"><div><label for="ff">From date</label><input type="date" id="ff"></div><div><label for="ft">To date</label><input type="date" id="ft"></div></div>
+  <label for="fw">Show</label><select id="fw"><option value="cur">Current &amp; upcoming</option><option value="past">Previous</option><option value="all">All</option></select>
+  <label class="chk" for="fc"><input type="checkbox" id="fc"> Include cancelled</label>
+</div>
+<div id="rlist"></div>
+</div>
+<div id="v-set" hidden>
+<h2>Booking settings</h2>
+<div class="card">
+  <p class="sub" style="margin-bottom:0">Leave a box empty for no limit. These rules apply to normal users; admins are exempt.</p>
+  <div class="row"><div><label for="sMin">Minimum stay (days)</label><input id="sMin" type="number" min="1" inputmode="numeric"></div><div><label for="sMax">Maximum stay (days)</label><input id="sMax" type="number" min="1" inputmode="numeric" placeholder="No limit"></div></div>
+  <div class="row"><div><label for="sLead">Lead time (days before start)</label><input id="sLead" type="number" min="0" inputmode="numeric"></div><div><label for="sWin">Booking window (days ahead)</label><input id="sWin" type="number" min="1" inputmode="numeric" placeholder="No limit"></div></div>
+  <div class="row"><div><label for="sPer">Max upcoming reservations per user</label><input id="sPer" type="number" min="1" inputmode="numeric" placeholder="No limit"></div><div><label for="sCut">Cancel cut-off (days before start)</label><input id="sCut" type="number" min="0" inputmode="numeric"></div></div>
+  <label class="chk" for="sOpen"><input type="checkbox" id="sOpen"> Bookings are open</label>
+  <label for="sMsg">Message shown when bookings are paused</label>
+  <input id="sMsg" maxlength="200" autocomplete="off">
+  <button class="primary" id="sSave" type="button">Save settings</button>
+  <div class="msg" id="sNote"></div>
+</div>
+</div>
+<div id="v-data" hidden>
+<h2>Data</h2>
+<div class="card">
+  <p class="sub" style="margin-bottom:0">All data lives in JSON files (<code>data/</code>). Changes you make are kept in this browser until you publish them to the repository.</p>
+  <div id="dstat" class="picked"></div>
+  <div class="acts"><button type="button" class="small" id="dexp">Download JSON files</button><button type="button" class="small" id="dimp">Import JSON files…</button><button type="button" class="small danger" id="ddrop">Use repository copy</button></div>
+  <input type="file" id="dfile" accept="application/json,.json" multiple hidden>
+  <div class="msg" id="dmsg"></div>
+</div>
+<div class="card">
+  <h2>Publish to GitHub</h2>
+  <p class="sub" style="margin-bottom:0">Commits the changed JSON files to your repository. Use a fine-grained token limited to this repo with Contents: read and write. The token is kept for this tab only.</p>
+  <div class="row"><div><label for="ghRepo">Repository (owner/name)</label><input id="ghRepo" autocomplete="off" placeholder="you/takebouhome"></div><div><label for="ghBranch">Branch</label><input id="ghBranch" autocomplete="off" value="main"></div></div>
+  <label for="ghPath">Data folder</label><input id="ghPath" autocomplete="off" value="data/">
+  <label for="ghTok">Token</label><input id="ghTok" type="password" autocomplete="off">
+  <button class="primary" id="ghPush" type="button">Publish changes</button>
+  <div class="msg" id="ghMsg"></div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<div class="pop" id="pop" hidden><div class="box"><img id="popimg" alt=""><p id="poptxt"></p></div></div>
+<a class="chat" id="chatBou" href="#" target="_blank" rel="noopener noreferrer" aria-label="ChatWithBou on WhatsApp"><img src="assets/icons/whatsapp-light.svg" width="28" height="28" alt=""><span>ChatWithBou</span></a>
+<a class="chat left" id="chatSupport" href="#" target="_blank" rel="noopener noreferrer" aria-label="Support on WhatsApp"><img src="assets/icons/whatsapp-light.svg" width="28" height="28" alt=""><span>Support</span></a>
+
+
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

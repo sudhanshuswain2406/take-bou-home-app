@@ -1,0 +1,15 @@
+[
+  {
+    "id": "admin",
+    "name": "Bou (Owner)",
+    "nick": "Bou",
+    "email": "admin@example.com",
+    "phone": "+910000000000",
+    "salt": "2574f4061b7fd023caaee9d355102b97",
+    "pinHash": "966db36e013e355052a188d2608d8e6dcc56acd695dfe4fec623e4a5e78f10b3",
+    "isAdmin": true,
+    "location": "all",
+    "enabled": true,
+    "created": 0
+  }
+]
