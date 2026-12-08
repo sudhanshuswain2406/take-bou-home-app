@@ -336,12 +336,24 @@ if(window.TBH_adminStarted)return;window.TBH_adminStarted=true;
     await Store.discardLocal();dmsg('Reloaded from the repository files.');dataStat();
   };
   try{$('ghRepo').value=localStorage.getItem('tbh_gh_repo')||'';$('ghBranch').value=localStorage.getItem('tbh_gh_branch')||'main';$('ghPath').value=localStorage.getItem('tbh_gh_path')||'data/';$('ghTok').value=sessionStorage.getItem('tbh_gh_tok')||''}catch(e){}
+  (function(){ // on GitHub Pages, guess owner/repo from the URL so only the token is needed
+    var mt=/^([\w-]+)\.github\.io$/i.exec(location.hostname),seg=location.pathname.split('/')[1];
+    if(mt&&seg&&!$('ghRepo').value)$('ghRepo').value=mt[1]+'/'+seg;
+  })();
+  var ac=Store.autoSyncConfig();
+  if(ac){$('ghRepo').value=ac.repo;$('ghBranch').value=ac.branch;$('ghPath').value=ac.path;$('ghTok').value=ac.token}
+  $('ghAuto').checked=true;
+  window.addEventListener('tbh-sync',function(e){
+    var s=e.detail,t={pending:'Live save: waiting…',saving:'Live save: saving…',saved:'Live save: all changes saved ✓',error:'Live save failed: '+s.message,off:''}[s.status]||'';
+    if(t)$('ghMsg').textContent=t;
+  });
   $('ghPush').onclick=async function(){
     var m=$('ghMsg'),c={repo:$('ghRepo').value.trim(),branch:$('ghBranch').value.trim()||'main',path:$('ghPath').value.trim(),token:$('ghTok').value.trim()};
     if(!/^[\w.-]+\/[\w.-]+$/.test(c.repo)||!c.token){m.textContent='Enter the repository (owner/name) and a token.';return}
     if(c.path&&c.path.slice(-1)!=='/')c.path+='/';
     try{localStorage.setItem('tbh_gh_repo',c.repo);localStorage.setItem('tbh_gh_branch',c.branch);localStorage.setItem('tbh_gh_path',c.path);sessionStorage.setItem('tbh_gh_tok',c.token)}catch(e){}
-    var d=Store.dirtyNames();if(!d.length){m.textContent='Nothing to publish.';return}
+    Store.setAutoSync($('ghAuto').checked?c:null);
+    var d=Store.dirtyNames();if(!d.length){m.textContent=$('ghAuto').checked?'Live saving is on. Changes will commit automatically.':'Nothing to publish.';return}
     $('ghPush').disabled=true;m.textContent='Publishing…';
     try{await Store.pushToGitHub(c,d);m.textContent='Published '+d.join(', ')+' ✓ (the site updates after GitHub Pages redeploys)'}
     catch(e){m.textContent='Could not publish: '+e.message}

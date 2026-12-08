@@ -35,6 +35,56 @@
     dirty[n] = true;
     localStorage.setItem(KEY + n, JSON.stringify(cols[n]));
     notify(n);
+    queueSync(n);
+  }
+
+  // ---- Live sync: every write is committed to the repo's JSON file (debounced) ----
+  var AUTO = 'tbh:autosync', timers = {}, running = {}, again = {};
+  function autoCfg() {
+    try { var c = JSON.parse(localStorage.getItem(AUTO) || 'null'); return c && c.repo && c.token ? c : null; } catch (e) { return null; }
+  }
+  function ghHeaders(c, raw) { return { Authorization: 'Bearer ' + c.token, Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' }; }
+  function ghUrl(c, n) { return 'https://api.github.com/repos/' + c.repo + '/contents/' + c.path + n + '.json'; }
+  function setSyncState(s, msg) {
+    window.Store.syncState = { status: s, message: msg || '' };
+    window.dispatchEvent(new CustomEvent('tbh-sync', { detail: window.Store.syncState }));
+  }
+  function queueSync(n) {
+    if (!autoCfg()) return;
+    clearTimeout(timers[n]);
+    setSyncState('pending');
+    timers[n] = setTimeout(function () { flush(n); }, 800);
+  }
+  async function flush(n) {
+    var c = autoCfg(); if (!c) return;
+    if (running[n]) { again[n] = true; return; }
+    running[n] = true; setSyncState('saving');
+    try {
+      for (var attempt = 0; attempt < 3; attempt++) {
+        var text = window.Store.toJSON(n), url = ghUrl(c, n);
+        var r = await fetch(url + '?ref=' + encodeURIComponent(c.branch), { headers: ghHeaders(c), cache: 'no-store' });
+        var body = { message: 'Update ' + n + '.json (live)', content: b64(text), branch: c.branch };
+        if (r.ok) body.sha = (await r.json()).sha; else if (r.status !== 404) throw new Error('GitHub said ' + r.status);
+        var p = await fetch(url, { method: 'PUT', headers: ghHeaders(c), body: JSON.stringify(body) });
+        if (p.ok) { if (window.Store.toJSON(n) === text) delete dirty[n]; break; }
+        if (p.status !== 409 && p.status !== 422) { var j = {}; try { j = await p.json(); } catch (e) {} throw new Error(j.message || 'GitHub said ' + p.status); }
+        if (attempt === 2) throw new Error('Conflict saving ' + n + '.json, will retry on next change');
+      }
+      setSyncState('saved');
+    } catch (e) { setSyncState('error', e.message); }
+    running[n] = false;
+    if (again[n]) { again[n] = false; flush(n); }
+  }
+  // Pull the latest committed copy (GitHub API, not the cached Pages build) for collections with no unsaved edits.
+  async function pullRemote(n) {
+    var c = autoCfg(); if (!c) return false;
+    try {
+      var r = await fetch(ghUrl(c, n) + '?ref=' + encodeURIComponent(c.branch), { headers: ghHeaders(c, true), cache: 'no-store' });
+      if (!r.ok) return false;
+      var a = await r.json();
+      if (!valid(a)) return false;
+      cols[n] = a; localStorage.setItem(KEY + n, JSON.stringify(a)); delete dirty[n]; return true;
+    } catch (e) { return false; }
   }
   function listen(n, cb) {
     var f = function () { cb(); };
@@ -84,6 +134,13 @@
 
   function loadOne(n) {
     var raw = null;
+    if (autoCfg()) {
+      return pullRemote(n).then(function (ok) { if (!ok) return loadLocalOrRepo(n); });
+    }
+    return loadLocalOrRepo(n);
+  }
+  function loadLocalOrRepo(n) {
+    var raw = null;
     try { raw = localStorage.getItem(KEY + n); } catch (e) {}
     if (raw) {
       try { var a = JSON.parse(raw); if (valid(a)) { cols[n] = a; dirty[n] = true; return Promise.resolve(); } } catch (e) {}
@@ -122,6 +179,17 @@
         try { localStorage.removeItem(KEY + n); } catch (e) {}
         delete dirty[n];
         return getJSON('data/' + n + '.json').then(function (a) { cols[n] = valid(a) ? a : []; notify(n); });
+      }));
+    },
+    autoSyncConfig: function () { return autoCfg(); },
+    setAutoSync: function (c) {
+      try { if (c) localStorage.setItem(AUTO, JSON.stringify(c)); else localStorage.removeItem(AUTO); } catch (e) {}
+      setSyncState(c ? 'saved' : 'off');
+    },
+    syncNow: function () { return Promise.all(NAMES.filter(function (n) { return dirty[n]; }).map(flush)); },
+    refresh: function () {
+      return Promise.all(NAMES.filter(function (n) { return !dirty[n] && !running[n]; }).map(function (n) {
+        return pullRemote(n).then(function (ok) { if (ok) notify(n); });
       }));
     },
     pushToGitHub: async function (c, names) {

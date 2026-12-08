@@ -160,6 +160,8 @@
   <div class="row"><div><label for="ghRepo">Repository (owner/name)</label><input id="ghRepo" autocomplete="off" placeholder="you/takebouhome"></div><div><label for="ghBranch">Branch</label><input id="ghBranch" autocomplete="off" value="main"></div></div>
   <label for="ghPath">Data folder</label><input id="ghPath" autocomplete="off" value="data/">
   <label for="ghTok">Token</label><input id="ghTok" type="password" autocomplete="off">
+  <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input id="ghAuto" type="checkbox" style="width:auto"> Save every change to GitHub live (on this device)</label>
+  <p class="sub" style="margin:4px 0 0">Stores the token in this browser and commits each booking/edit automatically. Anyone who can read this device's storage can use the token, so keep the repo private and the token narrowly scoped.</p>
   <button class="primary" id="ghPush" type="button">Publish changes</button>
   <div class="msg" id="ghMsg"></div>
 </div>
