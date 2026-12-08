@@ -28,7 +28,7 @@ Store.init().then(function(){
     if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){done()}
     else{$('rimg').src=BOU_GIF;setTimeout(function(){sp.classList.add('hold');$('proceed').classList.add('ready')},4000);$('proceed').onclick=function(){sp.classList.add('leave');setTimeout(done,450)}}
   }
-  var LOCS=CFG.locations;
+  var LOCS=Store.locs;
   var db=Store.db,isOwner=false,me=null,res=[],blk=[],unsub2=null,unsub=null,fails=0,lockUntil=0;
   var today=new Date().toISOString().slice(0,10);
   var sel={s:null,e:null},vy=new Date().getFullYear(),vm=new Date().getMonth();
@@ -243,7 +243,11 @@ Store.init().then(function(){
   });
   $('aback').onclick=function(){show(me?'vbook':'vlogin')};
 
-  opt($('bloc'),'','Select location…');LOCS.forEach(function(x){opt($('bloc'),x,x)});
+  Store.db.collection('locations').onSnapshot(function(){
+    var b=$('bloc'),cur=b.value;b.textContent='';
+    opt(b,'','Select location…');LOCS.forEach(function(x){opt(b,x,x)});
+    if(LOCS.indexOf(cur)>=0)b.value=cur;
+  });
   drawCal();updatePicked();
   (async function(){
     var saved=null;try{saved=localStorage.getItem('tbh_me')}catch(e){}

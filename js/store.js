@@ -5,7 +5,13 @@
  * admin exports them or publishes them to the repository from the Data tab.
  * To move to a real backend later, only this file needs to change. */
 (function () {
-  var NAMES = ['users', 'reservations', 'blackouts', 'settings'];
+  var NAMES = ['users', 'reservations', 'blackouts', 'settings', 'locations'];
+  var LOCS = []; // live list of location names, mutated in place so holders of the reference stay current
+  function syncLocs() {
+    var names = (cols.locations || []).map(function (d) { return d.name; }).filter(Boolean);
+    if (!names.length && window.Store.locFallback) names = (window.Store.config && window.Store.config.locations) || [];
+    LOCS.length = 0; names.forEach(function (x) { LOCS.push(x); });
+  }
   var KEY = 'tbh:col:';
   var cols = {}, dirty = {}, subs = {};
   var DEFAULT_CONFIG = {
@@ -30,7 +36,7 @@
     return { id: id, exists: !!d, data: function () { return d ? clone(d) : undefined; } };
   }
   function colSnap(n) { return { docs: cols[n].map(function (d) { return docSnap(n, d.id); }) }; }
-  function notify(n) { (subs[n] || []).slice().forEach(function (f) { f(); }); }
+  function notify(n) { if (n === 'locations') syncLocs(); (subs[n] || []).slice().forEach(function (f) { f(); }); }
   function persist(n) {
     dirty[n] = true;
     localStorage.setItem(KEY + n, JSON.stringify(cols[n]));
@@ -41,9 +47,15 @@
   // ---- Live sync: every write is committed to the repo's JSON file (debounced) ----
   var AUTO = 'tbh:autosync', timers = {}, running = {}, again = {};
   function autoCfg() {
-    try { var c = JSON.parse(localStorage.getItem(AUTO) || 'null'); return c && c.repo && c.token ? c : null; } catch (e) { return null; }
+    try { var c = JSON.parse(localStorage.getItem(AUTO) || 'null'); if (c && c.repo && c.token) return c; } catch (e) {}
+    var s = window.Store && window.Store.config && window.Store.config.sync; // shared config from data/config.json
+    return s && s.repo && s.token ? { repo: s.repo, branch: s.branch || 'main', path: s.path || 'data/', token: s.token } : null;
   }
-  function ghHeaders(c, raw) { return { Authorization: 'Bearer ' + c.token, Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' }; }
+  function ghHeaders(c, raw) {
+    var h = { Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' };
+    if (c.token) h.Authorization = 'Bearer ' + c.token;
+    return h;
+  }
   function ghUrl(c, n) { return 'https://api.github.com/repos/' + c.repo + '/contents/' + c.path + n + '.json'; }
   function setSyncState(s, msg) {
     window.Store.syncState = { status: s, message: msg || '' };
@@ -76,8 +88,14 @@
     if (again[n]) { again[n] = false; flush(n); }
   }
   // Pull the latest committed copy (GitHub API, not the cached Pages build) for collections with no unsaved edits.
+  function readCfg() {
+    var c = autoCfg(); if (c) return c;
+    var s = window.Store.config && window.Store.config.sync;
+    return s && s.repo ? { repo: s.repo, branch: s.branch || 'main', path: s.path || 'data/', token: '' } : null;
+  }
   async function pullRemote(n) {
-    var c = autoCfg(); if (!c) return false;
+    var c = readCfg(); if (!c) return false;
+    if (dirty[n] && autoCfg() || running[n]) return false; // never overwrite unsaved edits
     try {
       var r = await fetch(ghUrl(c, n) + '?ref=' + encodeURIComponent(c.branch), { headers: ghHeaders(c, true), cache: 'no-store' });
       if (!r.ok) return false;
@@ -134,7 +152,7 @@
 
   function loadOne(n) {
     var raw = null;
-    if (autoCfg()) {
+    if (readCfg()) {
       return pullRemote(n).then(function (ok) { if (!ok) return loadLocalOrRepo(n); });
     }
     return loadLocalOrRepo(n);
@@ -146,7 +164,7 @@
       try { var a = JSON.parse(raw); if (valid(a)) { cols[n] = a; dirty[n] = true; return Promise.resolve(); } } catch (e) {}
     }
     return getJSON('data/' + n + '.json').then(function (a) { cols[n] = valid(a) ? a : []; })
-      .catch(function () { cols[n] = []; window.Store.loadError = true; });
+      .catch(function () { cols[n] = []; if (n === 'locations') window.Store.locFallback = true; else window.Store.loadError = true; });
   }
 
   // Keep other open tabs in sync.
@@ -166,6 +184,7 @@
   window.Store = {
     db: db,
     config: null,
+    locs: LOCS,
     names: function () { return NAMES.slice(); },
     dirtyNames: function () { return NAMES.filter(function (n) { return dirty[n]; }); },
     toJSON: function (n) { return JSON.stringify(cols[n], null, 2) + '\n'; },
@@ -206,7 +225,13 @@
     init: function () {
       if (!this._init) {
         var self = this;
-        this._init = Promise.all([getJSON('data/config.json').catch(function () { self.loadError = true; return DEFAULT_CONFIG; })].concat(NAMES.map(loadOne))).then(function (r) { self.config = r[0]; });
+        this._init = getJSON('data/config.json').catch(function () { self.loadError = true; return DEFAULT_CONFIG; })
+          .then(function (cfg) { self.config = cfg; return Promise.all(NAMES.map(loadOne)); })
+          .then(function () {
+            syncLocs();
+            // Poll the repo so other browsers' changes show up here.
+            if (readCfg()) setInterval(function () { if (!document.hidden) self.refresh(); }, 30000);
+          });
       }
       return this._init;
     }

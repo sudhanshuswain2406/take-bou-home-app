@@ -1,5 +1,6 @@
 {
   "appName": "TakeBouHome",
+  "sync": { "repo": "sudhanshuswain2406/take-bou-home-app", "branch": "main", "path": "data/", "token": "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" },
   "locations": [
     "Mohantypada",
     "Jajpur Road",

@@ -3,16 +3,16 @@ if(window.TBH_adminStarted)return;window.TBH_adminStarted=true;
 (function(){
   var $=function(id){return document.getElementById(id)};
   var db=Store.db,rows=[],armed=null,filter='';
-  var LOCS=Store.config.locations;
+  var LOCS=Store.locs;
   function mk(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n}
-  LOCS.forEach(function(x){opt($('loc'),x,x)});
     var curTab='users';
   function show(){
-    [['users','users'],['reservations','res'],['settings','set'],['data','data']].forEach(function(t){$('v-'+t[1]).hidden=curTab!==t[0];$('tab-'+t[1]).className=curTab===t[0]?'on':''});
+    [['users','users'],['reservations','res'],['locations','loc'],['settings','set'],['data','data']].forEach(function(t){$('v-'+t[1]).hidden=curTab!==t[0];$('tab-'+t[1]).className=curTab===t[0]?'on':''});
     showNote('');window.scrollTo(0,0);
   }
   $('tab-users').onclick=function(){curTab='users';show()};
   $('tab-res').onclick=function(){curTab='reservations';show()};
+  $('tab-loc').onclick=function(){curTab='locations';show()};
   $('tab-set').onclick=function(){curTab='settings';show()};
   $('tab-data').onclick=function(){curTab='data';show();dataStat()};
   show();
@@ -178,8 +178,77 @@ if(window.TBH_adminStarted)return;window.TBH_adminStarted=true;
     });
     $('fu').value=fu;
   }
-  opt($('fl'),'','All places');
-  LOCS.forEach(function(x){opt($('fl'),x,x)});
+  function fillLocSelects(){
+    var l=$('loc'),f=$('fl'),lv=l.value,fv=f.value;
+    l.textContent='';opt(l,'','Select location…');var all=mk('option',null,'All locations');all.value='all';all.hidden=!$('isadmin').checked;l.appendChild(all);
+    f.textContent='';opt(f,'','All places');
+    LOCS.forEach(function(x){opt(l,x,x);opt(f,x,x)});
+    l.value=lv;f.value=fv;
+  }
+
+  // ---- locations tab: add / rename / delete ----
+  var locDocs=[],larm=null,ledit=null;
+  function locUse(name){
+    return {users:rows.filter(function(r){return r.loc===name}).length,res:res.filter(function(r){return r.location===name}).length};
+  }
+  function renderLocs(){
+    var box=$('llist');box.textContent='';
+    if(!locDocs.length){box.appendChild(mk('p','empty','No locations yet.'));return}
+    locDocs.forEach(function(L){
+      var d=mk('div','item'),u=locUse(L.name);
+      if(ledit===L.id){
+        var inp=document.createElement('input');inp.value=L.name;inp.maxLength=40;d.appendChild(inp);
+        var em=mk('div','msg');d.appendChild(em);
+        var a=mk('div','acts'),sv=mk('button','small','Save'),cl=mk('button','small','Close');sv.type='button';cl.type='button';
+        sv.onclick=async function(){
+          var nn=inp.value.trim();
+          if(!nn){em.textContent='Enter a name.';return}
+          if(nn!==L.name&&locDocs.some(function(x){return x.name.toLowerCase()===nn.toLowerCase()})){em.textContent='That location already exists.';return}
+          sv.disabled=true;
+          try{await renameLoc(L,nn);ledit=null}catch(e){em.textContent='Could not save.';sv.disabled=false;return}
+          renderLocs();
+        };
+        cl.onclick=function(){ledit=null;renderLocs()};
+        a.appendChild(sv);a.appendChild(cl);d.appendChild(a);
+      }else{
+        d.appendChild(mk('b',null,L.name));
+        d.appendChild(mk('div',null,u.users+' user'+(u.users===1?'':'s')+' · '+u.res+' reservation'+(u.res===1?'':'s')));
+        var a2=mk('div','acts'),eb=mk('button','small','Rename');eb.type='button';
+        eb.onclick=function(){ledit=L.id;larm=null;renderLocs()};a2.appendChild(eb);
+        var on=larm===L.id,db2=mk('button','small danger',on?'Tap again to confirm':'Delete');db2.type='button';
+        db2.onclick=async function(){
+          var u2=locUse(L.name);
+          if(u2.users||u2.res){showNote('Cannot delete '+L.name+': '+u2.users+' user(s) and '+u2.res+' reservation(s) use it. Rename it, or move/delete those first.');window.scrollTo(0,0);return}
+          if(!on){larm=L.id;renderLocs();return}
+          larm=null;try{await db.collection('locations').doc(L.id).delete()}catch(e){}renderLocs();
+        };
+        a2.appendChild(db2);d.appendChild(a2);
+      }
+      box.appendChild(d);
+    });
+  }
+  async function renameLoc(L,nn){
+    if(nn===L.name)return;
+    var old=L.name;
+    await db.collection('locations').doc(L.id).update({name:nn});
+    // keep users and reservations pointing at the renamed location
+    await Promise.all(rows.filter(function(r){return r.loc===old}).map(function(r){return db.collection('users').doc(r.id).update({location:nn})})
+      .concat(res.filter(function(r){return r.location===old}).map(function(r){return upd(r.id,{location:nn})})));
+  }
+  $('ladd').onclick=async function(){
+    var m=$('lmsg2'),nn=$('lname').value.trim();m.textContent='';
+    if(!nn||nn.length>40){m.textContent='Enter a location name (40 letters max).';return}
+    if(locDocs.some(function(x){return x.name.toLowerCase()===nn.toLowerCase()})){m.textContent='That location already exists.';return}
+    $('ladd').disabled=true;
+    try{await db.collection('locations').doc('l'+Date.now()+Math.random().toString(36).slice(2,5)).set({name:nn});$('lname').value='';m.textContent='Location added ✓'}
+    catch(e){m.textContent='Could not save.'}
+    $('ladd').disabled=false;
+  };
+  db.collection('locations').onSnapshot(function(snap){
+    locDocs=snap.docs.map(function(d){return {id:d.id,name:d.data().name||''}});
+    if(!locDocs.length&&LOCS.length)locDocs=LOCS.map(function(x,i){return {id:'cfg'+i,name:x}}); // config fallback is read-only
+    larm=null;fillLocSelects();renderLocs();
+  },function(){$('llist').textContent='Could not load locations.'});
   $('xs').min=today;$('xe').min=today;
   var sDirty=false;
   ['sMin','sMax','sLead','sWin','sPer','sCut','sOpen','sMsg'].forEach(function(i){$(i).addEventListener('input',function(){sDirty=true})});
@@ -297,9 +366,11 @@ if(window.TBH_adminStarted)return;window.TBH_adminStarted=true;
             if(clash(r.start,r.end,r.id)){showNote('Cannot restore: those dates overlap with another reservation.');window.scrollTo(0,0);return}
             return upd(r.id,{status:'active'});
           });
+          act('Delete','rd',function(){return db.collection('reservations').doc(r.id).delete()},true);
         }else{
           var eb=mk('button','small','Edit');eb.type='button';eb.onclick=function(){editing=r.id;rarm=null;renderRes()};a2.appendChild(eb);
           act('Cancel','rc',function(){return upd(r.id,{status:'cancelled'})},true);
+          act('Delete','rd',function(){return db.collection('reservations').doc(r.id).delete()},true);
         }
         d.appendChild(a2);
       }

@@ -85,7 +85,7 @@
 <div id="vadmin" hidden>
 <div class="bar"><button class="link" id="aback" type="button">← Back</button><span>Admin console</span></div>
 <div id="app">
-  <div class="tabs"><button type="button" id="tab-users" class="on">Users</button><button type="button" id="tab-res">Reservations</button><button type="button" id="tab-set">Settings</button><button type="button" id="tab-data">Data</button></div>
+  <div class="tabs"><button type="button" id="tab-users" class="on">Users</button><button type="button" id="tab-res">Reservations</button><button type="button" id="tab-loc">Locations</button><button type="button" id="tab-set">Settings</button><button type="button" id="tab-data">Data</button></div>
   <div id="note" class="note" hidden></div>
   <div id="v-users">
   <div class="card">
@@ -130,6 +130,16 @@
   <label class="chk" for="fc"><input type="checkbox" id="fc"> Include cancelled</label>
 </div>
 <div id="rlist"></div>
+</div>
+<div id="v-loc" hidden>
+<h2>Locations</h2>
+<div class="card">
+  <p class="sub" style="margin-bottom:0">Places users can be assigned to and book for. Renaming updates every user and reservation that uses it. A location in use can’t be deleted.</p>
+  <label for="lname">New location</label><input id="lname" maxlength="40" autocomplete="off">
+  <button class="primary" id="ladd" type="button">Add location</button>
+  <div class="msg" id="lmsg2"></div>
+</div>
+<div id="llist"></div>
 </div>
 <div id="v-set" hidden>
 <h2>Booking settings</h2>
