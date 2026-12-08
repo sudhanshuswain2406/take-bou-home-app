@@ -45,7 +45,7 @@
   }
 
   // ---- Live sync: every write is committed to the repo's JSON file (debounced) ----
-  var AUTO = 'tbh:autosync', timers = {}, running = {}, again = {};
+  var AUTO = 'tbh:autosync', timers = {}, running = {}, again = {}, lastWrite = {};
   function autoCfg() {
     try { var c = JSON.parse(localStorage.getItem(AUTO) || 'null'); if (c && c.repo && c.token) return c; } catch (e) {}
     var s = window.Store && window.Store.config && window.Store.config.sync; // shared config from data/config.json
@@ -60,12 +60,24 @@
   function setSyncState(s, msg) {
     window.Store.syncState = { status: s, message: msg || '' };
     window.dispatchEvent(new CustomEvent('tbh-sync', { detail: window.Store.syncState }));
+    if (s === 'error') console.error('TakeBouHome live save failed:', msg);
+    var el = document.getElementById('tbhSync');
+    if (!el && document.body) {
+      el = document.createElement('div'); el.id = 'tbhSync';
+      el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;max-width:80vw;padding:6px 10px;border-radius:8px;font:12px system-ui,sans-serif;color:#fff;display:none';
+      document.body.appendChild(el);
+    }
+    if (el) {
+      el.style.display = s === 'off' || s === 'saved' ? 'none' : 'block';
+      el.style.background = s === 'error' ? '#b3261e' : '#555';
+      el.textContent = s === 'error' ? 'Not saved to GitHub: ' + msg : s === 'saving' ? 'Saving…' : 'Changes waiting to save…';
+    }
   }
   function queueSync(n) {
     if (!autoCfg()) return;
     clearTimeout(timers[n]);
     setSyncState('pending');
-    timers[n] = setTimeout(function () { flush(n); }, 800);
+    timers[n] = setTimeout(function () { flush(n); }, 300);
   }
   async function flush(n) {
     var c = autoCfg(); if (!c) return;
@@ -76,9 +88,13 @@
         var text = window.Store.toJSON(n), url = ghUrl(c, n);
         var r = await fetch(url + '?ref=' + encodeURIComponent(c.branch), { headers: ghHeaders(c), cache: 'no-store' });
         var body = { message: 'Update ' + n + '.json (live)', content: b64(text), branch: c.branch };
-        if (r.ok) body.sha = (await r.json()).sha; else if (r.status !== 404) throw new Error('GitHub said ' + r.status);
+        if (r.ok) body.sha = (await r.json()).sha;
+        else if (r.status === 401) throw new Error('GitHub rejected the token (401). It is invalid, expired or revoked. Create a new one.');
+        else if (r.status !== 404) throw new Error('GitHub said ' + r.status);
         var p = await fetch(url, { method: 'PUT', headers: ghHeaders(c), body: JSON.stringify(body) });
-        if (p.ok) { if (window.Store.toJSON(n) === text) delete dirty[n]; break; }
+        if (p.ok) { lastWrite[n] = Date.now(); if (window.Store.toJSON(n) === text) delete dirty[n]; break; }
+        if (p.status === 401) throw new Error('GitHub rejected the token (401). It is invalid, expired or revoked. Create a new one.');
+        if (p.status === 403 || p.status === 404) throw new Error('GitHub refused the write (' + p.status + '). Check the token has Contents: read and write on ' + c.repo + '.');
         if (p.status !== 409 && p.status !== 422) { var j = {}; try { j = await p.json(); } catch (e) {} throw new Error(j.message || 'GitHub said ' + p.status); }
         if (attempt === 2) throw new Error('Conflict saving ' + n + '.json, will retry on next change');
       }
@@ -95,12 +111,15 @@
   }
   async function pullRemote(n) {
     var c = readCfg(); if (!c) return false;
-    if (dirty[n] && autoCfg() || running[n]) return false; // never overwrite unsaved edits
+    if (dirty[n] && autoCfg() || running[n] || Date.now() - (lastWrite[n] || 0) < 60000) return false; // never overwrite unsaved/just-saved edits (API reads can lag a commit)
     try {
-      var r = await fetch(ghUrl(c, n) + '?ref=' + encodeURIComponent(c.branch), { headers: ghHeaders(c, true), cache: 'no-store' });
+      var u = ghUrl(c, n) + '?ref=' + encodeURIComponent(c.branch);
+      var r = await fetch(u, { headers: ghHeaders(c, true), cache: 'no-store' });
+      if (r.status === 401 && c.token) r = await fetch(u, { headers: ghHeaders({}, true), cache: 'no-store' }); // bad token: read publicly
       if (!r.ok) return false;
       var a = await r.json();
       if (!valid(a)) return false;
+      if (dirty[n] && autoCfg() || running[n]) return false; // edited while we were fetching
       cols[n] = a; localStorage.setItem(KEY + n, JSON.stringify(a)); delete dirty[n]; return true;
     } catch (e) { return false; }
   }
