@@ -50,5 +50,18 @@
     "enabled": true,
     "created": 1796271448554,
     "id": "kranti"
+  },
+  {
+    "name": "Tungatrushna",
+    "nick": "Maman",
+    "email": "mohantytungatrushna@gmail.com",
+    "phone": "+917205181627",
+    "salt": "3a56718a024f4bf4d11de0498193c2ac",
+    "pinHash": "45c99c1ae79334ad78c93cf3fb51d454cc248592394eca5f013909146f08b7b5",
+    "isAdmin": false,
+    "location": "Mangalpur",
+    "enabled": true,
+    "created": 1796748459236,
+    "id": "tunga"
   }
 ]
