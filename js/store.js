@@ -37,11 +37,57 @@
   }
   function colSnap(n) { return { docs: cols[n].map(function (d) { return docSnap(n, d.id); }) }; }
   function notify(n) { if (n === 'locations') syncLocs(); (subs[n] || []).slice().forEach(function (f) { f(); }); }
-  function persist(n) {
+  function persist(n, op) {
     dirty[n] = true;
     localStorage.setItem(KEY + n, JSON.stringify(cols[n]));
+    if (op && apiBase()) addOp(n, op);
     notify(n);
     queueSync(n);
+  }
+
+  // ---- Worker API mode (config.sync.api): the token stays on the server ----
+  var etags = {};
+  function apiBase() {
+    var s = window.Store && window.Store.config && window.Store.config.sync;
+    return s && s.api && /^https:\/\//.test(s.api) ? s.api.replace(/\/+$/, '') : '';
+  }
+  function getOps(n) { try { return JSON.parse(localStorage.getItem('tbh:ops:' + n) || '[]'); } catch (e) { return []; } }
+  function setOps(n, a) { try { if (a.length) localStorage.setItem('tbh:ops:' + n, JSON.stringify(a)); else localStorage.removeItem('tbh:ops:' + n); } catch (e) {} }
+  function addOp(n, op) { var a = getOps(n); a.push(op); setOps(n, a); }
+  async function flushApi(n) {
+    if (running[n]) { again[n] = true; return; }
+    var ops = getOps(n);
+    if (!ops.length) { delete dirty[n]; return; }
+    running[n] = true; setSyncState('saving');
+    try {
+      var r = await fetch(apiBase() + '/write', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ collection: n, ops: ops }) });
+      if (!r.ok) { var j = {}; try { j = await r.json(); } catch (e) {} throw new Error(j.error || 'Server said ' + r.status); }
+      setOps(n, getOps(n).slice(ops.length));
+      lastWrite[n] = Date.now();
+      if (!getOps(n).length) delete dirty[n];
+      setSyncState('saved');
+    } catch (e) {
+      setSyncState('error', e.message === 'Failed to fetch' ? 'Cannot reach the data server' : e.message);
+      clearTimeout(timers[n]); timers[n] = setTimeout(function () { flushApi(n); }, 15000); // keep retrying
+    }
+    running[n] = false;
+    if (again[n]) { again[n] = false; flushApi(n); }
+  }
+  // returns 1 = changed, 2 = unchanged, 0 = failed
+  async function pullApi(n) {
+    if (running[n] || getOps(n).length || Date.now() - (lastWrite[n] || 0) < 5000) return 0;
+    try {
+      var h = {}; if (etags[n]) h['If-None-Match'] = etags[n];
+      var r = await fetch(apiBase() + '/data/' + n, { headers: h, cache: 'no-store' });
+      if (r.status === 304) return 2;
+      if (!r.ok) return 0;
+      var a = await r.json();
+      if (!valid(a)) return 0;
+      if (running[n] || getOps(n).length) return 0; // edited while fetching
+      var tag = r.headers.get('ETag'); if (tag) etags[n] = tag;
+      if (cols[n] && JSON.stringify(a) === JSON.stringify(cols[n])) { delete dirty[n]; return 2; }
+      cols[n] = a; localStorage.setItem(KEY + n, JSON.stringify(a)); delete dirty[n]; return 1;
+    } catch (e) { return 0; }
   }
 
   // ---- Live sync: every write is committed to the repo's JSON file (debounced) ----
@@ -74,12 +120,13 @@
     }
   }
   function queueSync(n) {
-    if (!autoCfg()) return;
+    if (!apiBase() && !autoCfg()) return;
     clearTimeout(timers[n]);
     setSyncState('pending');
     timers[n] = setTimeout(function () { flush(n); }, 300);
   }
   async function flush(n) {
+    if (apiBase()) return flushApi(n);
     var c = autoCfg(); if (!c) return;
     if (running[n]) { again[n] = true; return; }
     running[n] = true; setSyncState('saving');
@@ -110,6 +157,7 @@
     return s && s.repo ? { repo: s.repo, branch: s.branch || 'main', path: s.path || 'data/', token: '' } : null;
   }
   async function pullRemote(n) {
+    if (apiBase()) return pullApi(n);
     var c = readCfg(); if (!c) return false;
     if (dirty[n] && autoCfg() || running[n] || Date.now() - (lastWrite[n] || 0) < 60000) return false; // never overwrite unsaved/just-saved edits (API reads can lag a commit)
     try {
@@ -143,7 +191,7 @@
               try {
                 var d = Object.assign(clone(v), { id: id }), i = idx(n, id);
                 if (i < 0) cols[n].push(d); else cols[n][i] = d;
-                persist(n);
+                persist(n, { t: 'set', id: id, data: clone(v) });
                 return Promise.resolve();
               } catch (e) { return Promise.reject(e); }
             },
@@ -152,14 +200,14 @@
                 var i = idx(n, id);
                 if (i < 0) return Promise.reject(new Error('not-found'));
                 Object.assign(cols[n][i], clone(v), { id: id });
-                persist(n);
+                persist(n, { t: 'update', id: id, data: clone(v) });
                 return Promise.resolve();
               } catch (e) { return Promise.reject(e); }
             },
             delete: function () {
               try {
                 var i = idx(n, id);
-                if (i >= 0) { cols[n].splice(i, 1); persist(n); }
+                if (i >= 0) { cols[n].splice(i, 1); persist(n, { t: 'delete', id: id }); }
                 return Promise.resolve();
               } catch (e) { return Promise.reject(e); }
             }
@@ -171,7 +219,10 @@
 
   function loadOne(n) {
     var raw = null;
-    if (readCfg()) {
+    if (apiBase() && getOps(n).length) { // unsent edits from last visit: keep them and retry
+      return loadLocalOrRepo(n).then(function () { dirty[n] = true; queueSync(n); });
+    }
+    if (apiBase() || readCfg()) {
       return pullRemote(n).then(function (ok) { if (!ok) return loadLocalOrRepo(n); });
     }
     return loadLocalOrRepo(n);
@@ -210,11 +261,12 @@
     replace: function (n, arr) {
       if (NAMES.indexOf(n) < 0) throw new Error('Unknown collection ' + n);
       if (!valid(arr)) throw new Error(n + '.json must be an array of records that each have an "id".');
-      cols[n] = clone(arr); persist(n);
+      cols[n] = clone(arr); persist(n, { t: 'replace', docs: clone(arr) });
     },
     discardLocal: function () {
       return Promise.all(NAMES.map(function (n) {
         try { localStorage.removeItem(KEY + n); } catch (e) {}
+        setOps(n, []); delete etags[n];
         delete dirty[n];
         return getJSON('data/' + n + '.json').then(function (a) { cols[n] = valid(a) ? a : []; notify(n); });
       }));
@@ -227,7 +279,7 @@
     syncNow: function () { return Promise.all(NAMES.filter(function (n) { return dirty[n]; }).map(flush)); },
     refresh: function () {
       return Promise.all(NAMES.filter(function (n) { return !dirty[n] && !running[n]; }).map(function (n) {
-        return pullRemote(n).then(function (ok) { if (ok) notify(n); });
+        return pullRemote(n).then(function (ok) { if (ok && ok !== 2) notify(n); });
       }));
     },
     pushToGitHub: async function (c, names) {
@@ -249,7 +301,7 @@
           .then(function () {
             syncLocs();
             // Poll the repo so other browsers' changes show up here.
-            if (readCfg()) setInterval(function () { if (!document.hidden) self.refresh(); }, 30000);
+            if (apiBase() || readCfg()) setInterval(function () { if (!document.hidden) self.refresh(); }, 30000);
           });
       }
       return this._init;

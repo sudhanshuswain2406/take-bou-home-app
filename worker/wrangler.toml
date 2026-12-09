@@ -1,0 +1,13 @@
+name = "takebouhome-api"
+main = "index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+REPO = "sudhanshuswain2406/take-bou-home-data"
+BRANCH = "main"
+DATA_PATH = "data/"
+# Only this site may call the API from a browser. Use the origin only (no path).
+ALLOWED_ORIGIN = "https://sudhanshuswain2406.github.io"
+
+# The GitHub token is NOT stored here. Add it as a secret:
+#   npx wrangler secret put GITHUB_TOKEN
